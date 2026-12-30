@@ -32,7 +32,7 @@ The [original 5% rule](calibration.md) prioritizes small gaps between the two le
 
 The margin is identical across all four heads of an image. To isolate head choice, take the 15 lowest-margin images per seed and allow one swap per image. Ties use image ID, then head index for head selection. On the 150 images from native seeds 20–29 an oracle could repair 17. The smallest routing gap repaired 3 and harmed 5. Largest value distance repaired 4 and harmed 10. Uniform choice gives 5.25 and 5.75 in expectation. These shortlists use a different budget from the table.
 
-The next test I would run is a matched replacement for each removal. Can the other four prefixes stay fixed while a replacement restores the support size and preserves the repair?
+[Matched removals, zero values and replacements](mechanism.md) now follow the same position through three interventions, with results for both repairs and harms.
 
 ## Reproduce or inspect
 

@@ -20,7 +20,7 @@ class Block(nn.Module):
         self.mlp = nn.Sequential(nn.LayerNorm(WIDTH), nn.Linear(WIDTH, 64),
                                  nn.GELU(), nn.Linear(64, WIDTH))
 
-    def forward(self, x, force):
+    def forward(self, x, force, zero=None, inspect=None):
         b, n, _ = x.shape
         q, k, v = self.qkv(x).view(b, n, 3, HEADS, DIM).permute(2, 0, 3, 1, 4)
         prefix = q @ self.keys.transpose(-1, -2) / DIM**.5
@@ -33,7 +33,14 @@ class Block(nn.Module):
         logits = torch.cat((prefix.masked_fill(~mask[:, :, None], -torch.inf),
                             q @ k.transpose(-1, -2) / DIM**.5), -1)
         all_v = torch.cat((self.values.expand(b, -1, -1, -1), v), 2)
-        out = (logits.softmax(-1) @ all_v).transpose(1, 2).reshape(b, n, WIDTH)
+        weights = logits.softmax(-1)
+        if zero is not None:
+            # Change only one prefix value per example, after softmax.
+            h, slot = zero
+            all_v[torch.arange(b), h, slot] = 0
+        if inspect is not None:
+            inspect(weights, all_v)
+        out = (weights @ all_v).transpose(1, 2).reshape(b, n, WIDTH)
         x = x + self.proj(out)
         return x + self.mlp(x), (rank, score.gather(2, rank))
 
@@ -46,11 +53,12 @@ class TinyViT(nn.Module):
         self.blocks = nn.ModuleList([Block(), Block()])
         self.readout = nn.Linear(WIDTH, 10)
 
-    def forward(self, images, force=None):
+    def forward(self, images, force=None, zero=None, inspect=None):
         x = self.patch(images).flatten(2).transpose(1, 2) + self.position
         routes = []
         for layer, block in enumerate(self.blocks):
-            x, route = block(x, (force or {}).get(layer, {}))
+            x, route = block(x, (force or {}).get(layer, {}),
+                             (zero or {}).get(layer), (inspect or {}).get(layer))
             routes.append(route)
         return x.mean(1), routes
 

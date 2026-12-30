@@ -47,6 +47,8 @@ The original threshold spent 77% of its swaps in the block with only one of 17 r
 
 On ten new seeds the same rule caught 60 of 82 changes. Even with the right head, the swap could repair only 19 of 638 forgotten predictions. [What changed when I tried 30 interventions?](recovery.md)
 
+Removing one prefix can repair a prediction even when silencing its value leaves the answer wrong. [Compare four images at the same slot, then inspect all 30 seeds](mechanism.md).
+
 ## Reproduce on CPU
 
 From the repository root in a Python 3.12 virtual environment:
