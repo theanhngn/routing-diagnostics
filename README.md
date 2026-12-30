@@ -1,0 +1,45 @@
+# Can an old route recover a forgotten prediction?
+
+On digit **856** in seed 0, the final model reads a 1 as a 2. Give it the five memory slots it picked when it first learned that digit and it reads 1 again. On image **1030**, the same intervention turns a correct 1 into an 8.
+
+This CPU experiment uses a single sparse prototype memory on [UCI digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits) via scikit-learn. The question comes from [SMoPE](https://github.com/Minhchuyentoancbn/SMoPE). **All numbers here describe the prototype model.** No transformer, prompt weights or SMoPE checkpoints are used.
+
+## The cost of a repair
+
+Hypothesis: replaying historical slots recovers more forgotten examples than a random set of five. The mean rates are remarkably close. The clearest separation comes from looking at what each intervention breaks.
+
+| Final intervention | Accuracy | Recovery | Harm |
+|---|---:|---:|---:|
+| Current |65.51%|0|0|
+| Historical IDs |68.06%|13.45% ± 12.54|1.32%|
+| Random five |30.97%|13.28% ± 5.54|58.00%|
+| Replace fifth with sixth |65.44%|1.97%|0.89%|
+| Replace fifth with random outsider |65.51%|1.43%|0.59%|
+| Restore old votes on current IDs |70.37%|27.76%|2.48%|
+
+Means over seeds 0–9. ± is sample SD in percentage points. Repeated splits share images. The small differences in recovery do not establish a reliable advantage.
+
+![Across-seed comparison](comparison.png)
+
+- **Recovery** counts repairs among initially correct images now wrong. **Harm** counts new errors among initially correct images still right. **Accuracy** includes initially wrong images too. Across runs, 27.87% of initially correct predictions were lost.
+- [Open the quick demo](demo.ipynb) in Jupyter with pandas and [traces.csv](traces.csv) alongside it. Inspect both examples, then group repairs by the number of shared slots. IDs are zero-based dataset indices.
+- Each seed reserves a stratified 30% test set. Five successive tasks introduce 0–1 through 8–9. Initialize 25 keys from task one. Each training image pulls its nearest key 12% closer and adds one class vote. Evaluate each of the first four tasks immediately and again after task five.
+- For every intervention except restored votes, freeze all final keys and votes. Score 25 slots by negative squared distance and combine five normalized vote vectors weighted by exponentiated scores. Historical replay stores five IDs per image and recomputes weights. Each additional route reuses distances and needs five vote reads. The control replaces rank five uniformly from ranks 6–25.
+- Restoring old votes gives privileged access to the earlier class distribution. It changes the readout and suppresses future classes. There is no separate classifier here. A repair alone cannot isolate the cause of forgetting. Replaying an image's own history also offers no rule for routing a new image.
+
+A next test would freeze a trained transformer, intervene in one head and log downstream routes, with a separate control for classifier drift.
+
+## Reproduce on CPU
+
+From the repository root with Python 3.12 in a fresh virtual environment:
+
+```bash
+python -m pip install -r requirements.txt
+python -m unittest
+python study.py
+python report.py
+```
+
+[Study](study.py) contains the seed schedule and simulation or training parameters. [Per-seed results](results.csv) and [means and sample SDs](summary.csv) are checked in. The commands regenerate the outputs locally. No API keys or GPU required.
+
+Independent exploratory experiment. Implementation and documentation developed with AI assistance.
