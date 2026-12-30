@@ -92,7 +92,7 @@ def probe(net, x, y, task, old, seed):
                           (ids.sort(1).values != now.sort(1).values).any(1).sum().item())
 
 
-def run(seed):
+def run(seed, capture=None):
     torch.manual_seed(seed)
     data = load_digits()
     x = torch.tensor(data.images, dtype=torch.float32)[:, None] / 16
@@ -122,6 +122,9 @@ def run(seed):
                 snapshots.append((ix, (before, routes, copy.deepcopy(net.readout))))
     net.eval().requires_grad_(False)
     for task, (ix, old) in enumerate(snapshots):
+        if capture is not None:
+            capture(net, x[ix], y[ix], task, old[0], seed, ix)
+            continue
         yield from probe(net, x[ix], y[ix], task, old, seed)
 
 

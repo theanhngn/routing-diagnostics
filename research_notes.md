@@ -56,3 +56,11 @@ A label-free rule swaps only when the gap is at most 0.01. It repaired zero forg
 With the final representation fixed, restricting the final classifier to classes visible at acquisition repairs 329 mistakes and breaks none of the retained predictions. Within that same restricted output space, restoring the earlier classifier repairs 365 but breaks 44. The old classifier over all ten classes repairs 218 and breaks 93, with some output rows still untrained at the old checkpoint. These controls need task history. They show how much the candidate label set matters and cannot establish a unique cause of forgetting.
 
 The prototype result does not predict a large one-head replay effect here. A stronger transfer test would use a pretrained backbone and separate the effect of the intervention from downstream rerouting.
+
+## Can the random fill accidentally recover old slots?
+
+Yes. In the first control, slots outside the current set could include old slots. The [exclusive variant](exclusive.csv) keeps the intersection and fills only from outside **both** routes. With the same 100 random priorities per case and the same ten seeds, accuracy was 68.11%, recovery 13.16% and harm 1.14%. On average it reproduced 113.56 of the original 127 repairs (89.4%). Reintroducing the specific missing slots was unnecessary for many repairs here. Choosing the intersection still needs history.
+
+## Revisit the zero
+
+The original gate had a 65.64% chance of zero repairs under a random selection model with its observed allocation. [Follow the head-by-head analysis and the ten-seed calibration experiment](calibration.md).

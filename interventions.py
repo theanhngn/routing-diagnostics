@@ -18,6 +18,11 @@ def masks(current, history, rng, draws=100):
     yield 'count', (rank >= current.shape[1] - count) | add
     yield 'top', (np.arange(current.shape[1]) < count) | add
     yield 'shared_random', shared[:, None] | add
+    blocked = current | history
+    if np.any((~blocked).sum(1) < (k-count).ravel()):
+        raise ValueError('Too few slots outside the union')
+    outside = (priority + blocked[:, None]).argsort(2).argsort(2)
+    yield 'exclusive', shared[:, None] | (outside < k-count)
     # Keep each historical-only weight but permute the vote vectors outside C.
     # The caller performs this separate intervention on the readout.
 

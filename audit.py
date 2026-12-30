@@ -66,6 +66,8 @@ def sensitivity():
 
 if __name__ == '__main__':
     results, cases = zip(*(audit(i) for i in SEEDS))
-    pd.DataFrame(sum(results, [])).to_csv('controls.csv', index=False)
+    table = pd.DataFrame(sum(results, []))
+    table[table.method == 'exclusive'].to_csv('exclusive.csv', index=False)
+    table[table.method != 'exclusive'].to_csv('controls.csv', index=False)
     pd.DataFrame(sum(cases, [])).to_csv('votes.csv', index=False)
     pd.DataFrame(sensitivity()).to_csv('sensitivity.csv', index=False)
