@@ -17,19 +17,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest
-      - run: python study.py
-      - run: python report.py
-      - run: python audit.py && python figures.py
       - run: python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
-      - run: python pilot.py && python -m unittest test_study.PilotReport
-      - name: Compare regenerated tables to the submitted snapshot
+      - run: python -m unittest
+      - name: Replay every gate and compare prototype tables including exclusive fills
+        run: python reproduce.py --study all
+      - name: Check fresh counterfactual invariants independently of saved counts
         run: |
-          python - <<'PY'
-          import io, subprocess
-          import pandas as pd
-          for file in 'results.csv traces.csv controls.csv sensitivity.csv votes.csv'.split():
-              saved = subprocess.check_output(['git', 'show', 'HEAD:' + file])
-              pd.testing.assert_frame_equal(pd.read_csv(io.BytesIO(saved)), pd.read_csv(file),
-                                            rtol=1e-7, atol=1e-9)
-          PY
+          python ceiling.py runs/smoke --start 20 --stop 21
+          python summarize.py runs/smoke
+          cat runs/smoke/summary.csv
+          cat runs/all-*/environment.json
