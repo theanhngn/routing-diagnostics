@@ -1,8 +1,16 @@
 # Can an old route recover a forgotten prediction?
 
-On digit **856** in seed 0, the final model reads a 1 as a 2. Give it the five memory slots it picked when it first learned that digit and it reads 1 again. On image **1030**, the same intervention turns a correct 1 into an 8.
+On image **856** in seed 0, the final model reads a 1 as a 2. Give it the five memory slots it picked when it first learned that digit and it reads 1 again. On image **1030**, the same intervention turns a correct 1 into an 8.
 
-This CPU experiment uses a single sparse prototype memory on [UCI digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits) via scikit-learn. The question comes from [SMoPE](https://github.com/Minhchuyentoancbn/SMoPE). **All numbers here describe the prototype model.** No transformer, prompt weights or SMoPE checkpoints are used.
+This CPU experiment uses a single sparse prototype memory on [UCI digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits) via scikit-learn. The question comes from [SMoPE](https://github.com/Minhchuyentoancbn/SMoPE). The baseline below uses no SMoPE checkpoints. A separate [two-block transformer pilot](research_notes.md#does-replay-help-a-transformer) tests how far the result carries.
+
+![Slot contributions for a repair and a new error](cases.png)
+
+## Which slots mattered?
+
+Historical routes keep 3.47 of five current slots on average. A uniformly random route keeps just one in expectation. Keep exactly the shared slots, fill the rest at random, and the control reproduces about **90% of the repairs** made by replay. Keeping the same number of slots at random causes far more damage.
+
+[Read the investigation](research_notes.md) · [Explore the executed notebook](demo.ipynb) · [Inspect paired results](controls.csv)
 
 ## The cost of a repair
 
@@ -27,7 +35,9 @@ Means over seeds 0–9. ± is sample SD in percentage points. Repeated splits sh
 - For every intervention except restored votes, freeze all final keys and votes. Score 25 slots by negative squared distance and combine five normalized vote vectors weighted by exponentiated scores. Historical replay stores five IDs per image and recomputes weights. Each additional route reuses distances and needs five vote reads. The control replaces rank five uniformly from ranks 6–25.
 - Restoring old votes gives privileged access to the earlier class distribution. It changes the readout and suppresses future classes. There is no separate classifier here. A repair alone cannot isolate the cause of forgetting. Replaying an image's own history also offers no rule for routing a new image.
 
-A next test would freeze a trained transformer, intervene in one head and log downstream routes, with a separate control for classifier drift.
+## One head at a time
+
+In a small transformer trained from scratch, replaying one head repaired only 2–6 of 473 forgotten cases, depending on the head. Restricting output to previously visible classes repaired 329. That second intervention needs privileged history. [Protocol, classifier checks and the failed near-tie rule](research_notes.md#does-replay-help-a-transformer).
 
 ## Reproduce on CPU
 
@@ -38,8 +48,17 @@ python -m pip install -r requirements.txt
 python -m unittest
 python study.py
 python report.py
+python audit.py
+python figures.py
 ```
 
 [Study](study.py) contains the seed schedule and simulation or training parameters. [Per-seed results](results.csv) and [means and sample SDs](summary.csv) are checked in. The commands regenerate the outputs locally. No API keys or GPU required.
 
-Independent exploratory experiment. Implementation and documentation developed with AI assistance.
+For the optional transformer run, install CPU PyTorch separately. The notebook reads saved outputs and does not need PyTorch.
+
+```bash
+python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+python pilot.py
+```
+
+[Interventions](interventions.py) construct supports. [Audit](audit.py) pairs the draws and checks the gain/loss accounting. The notebook uses pandas and IPython from the repository root.

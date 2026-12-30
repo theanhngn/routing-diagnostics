@@ -18,22 +18,27 @@ def predict(s, values, ids):
     return (weights[:, :, None] * votes[ids]).sum(axis=1).argmax(axis=1)
 
 
-def train(seed):
+def train(seed, *, capture=None, init=None, order=None, tasks=range(5)):
     rng = np.random.default_rng(seed)
     x, y = load_digits(return_X_y=True)
     x /= 16
     tr, te = train_test_split(np.arange(len(y)), stratify=y,
                               random_state=seed, test_size=.3)
     assert not np.intersect1d(tr, te).size
-    keys = x[tr[y[tr] < 2][:N]].copy()
+    pool = tr[y[tr] // 2 == tasks[0]]
+    if init is not None:
+        pool = np.random.default_rng(init).permutation(np.sort(pool))
+    keys = x[pool[:N]].copy()
+    if order is not None:
+        tr = np.random.default_rng(order).permutation(np.sort(tr))
     values = np.zeros((N, 10))
     history = []
-    for task in range(5):
+    for step, task in enumerate(tasks):
         for i in tr[y[tr] // 2 == task]:
             j = scores(x[[i]], keys).argmax()
             keys[j] += .12 * (x[i] - keys[j])
             values[j, y[i]] += 1
-        if task == 4:
+        if step == 4:
             break
         ix = te[y[te] // 2 == task]
         s = scores(x[ix], keys)
@@ -60,6 +65,8 @@ def train(seed):
             rows[name + '_ids'] = [' '.join(map(str, a)) for a in ids]
         rows['old_values'] = predict(s, previous, now)
         assert (rows.current == predict(s, values, now.copy())).all()
+        if capture is not None:
+            capture(rows, s, values, now, old)
         yield rows
 
 
@@ -70,7 +77,7 @@ def metrics(d):
     for name in ['current', 'historical', 'sixth', 'single', 'random', 'old_values']:
         right = d[name] == d.label
         yield dict(method=name, accuracy=right.mean(), forgotten=lost.sum(),
-                   forgetting=lost.sum()/ok.sum(), retained=kept.sum(),
+                   forgetting=lost.sum()/ok.sum() if ok.any() else np.nan, retained=kept.sum(),
                    repairs=right[lost].sum(), damage=(~right[kept]).sum(),
                    recovery=right[lost].mean(), harm=(~right[kept]).mean(),
                    overlap=d.overlap.mean()/K)
