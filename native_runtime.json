@@ -1,0 +1,14 @@
+{
+  "python": "3.12.16",
+  "cpu": "AVX512",
+  "versions": {
+    "torch": "2.9.1+cpu",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0"
+  },
+  "threads": 1,
+  "start": 10,
+  "stop_exclusive": 30
+}

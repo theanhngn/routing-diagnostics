@@ -41,9 +41,11 @@ Means over seeds 0–9. ± is sample SD in percentage points. Repeated splits sh
 
 In a small transformer trained from scratch, replaying one head repaired only 2–6 of 473 forgotten cases, depending on the head. Restricting output to previously visible classes repaired 329. That second intervention needs privileged history. [Protocol, classifier checks and the failed near-tie rule](research_notes.md#does-replay-help-a-transformer).
 
-The original threshold spent 77% of its swaps in the block with only one of 17 repair opportunities. In a second experiment, ranking by classification margin found all 39 label changes with just 5% of the swaps. That included every repair and every newly broken retained prediction. [What did head calibration change?](calibration.md)
+The original threshold spent 77% of its swaps in the block with only one of 17 repair opportunities. In the original ten-seed calibration run, ranking by classification margin found all 39 label changes with just 5% of the swaps. That included every repair and every newly broken retained prediction. [What did head calibration change?](calibration.md)
 
 ![Original intervention allocation and opportunities](allocation.png)
+
+On ten new seeds the same rule caught 60 of 82 changes. Even with the right head, the swap could repair only 19 of 638 forgotten predictions. [What changed when I tried 30 interventions?](recovery.md)
 
 ## Reproduce on CPU
 
@@ -55,7 +57,7 @@ python -m unittest
 python reproduce.py
 ```
 
-The default replays the saved head traces without PyTorch. Use `python reproduce.py --study prototype` for the original memory, exclusive control, order study and figures. To retrain both transformer cohorts and run every study:
+The default replays the saved head traces without PyTorch. Use `python reproduce.py --study prototype` for the original memory, exclusive control, order study and figures. To retrain the pilot and calibration cohorts (see [recovery](recovery.md) for the extended runs):
 
 ```bash
 python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
